@@ -1,10 +1,15 @@
 * text=auto
-*.cs text eol=crlf
-*.ps1 text eol=crlf
-*.xaml text eol=crlf
-*.manifest text eol=crlf
-*.txt text eol=crlf
-*.md text eol=lf
-*.html text eol=lf
+*.cs text=auto eol=crlf
+*.ps1 text=auto eol=crlf
+*.xaml text=auto eol=crlf
+*.manifest text=auto eol=crlf
+*.txt text=auto eol=crlf
+*.md text=auto eol=lf
+*.html text=auto eol=lf
 *.png binary
 *.ico binary
+*.swift text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.plist text eol=lf
+macos/*.txt text eol=lf

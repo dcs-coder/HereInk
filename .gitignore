@@ -41,3 +41,7 @@ settings.txt
 *.snk
 *.publishsettings
 *.pubxml
+
+/macos/build/
+/macos/build-tmp.*/
+updates.txt

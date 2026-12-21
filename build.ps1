@@ -26,7 +26,7 @@ foreach ($path in @($dest, $obj)) { [void][IO.Directory]::CreateDirectory($path)
 
 $refs = @(
     '/nologo', '/optimize+', '/platform:x64', '/langversion:5', '/codepage:65001',
-    '/r:System.dll', '/r:System.Core.dll', '/r:System.Xaml.dll', '/r:System.Drawing.dll',
+    '/r:System.dll', '/r:System.Core.dll', '/r:System.Web.Extensions.dll', '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', '/r:System.Xaml.dll', '/r:System.Drawing.dll',
     '/r:System.Windows.Forms.dll', "/r:$wpf\WindowsBase.dll", "/r:$wpf\PresentationCore.dll",
     "/r:$wpf\PresentationFramework.dll", "/r:$wpf\UIAutomationClient.dll", "/r:$wpf\UIAutomationTypes.dll"
 )
@@ -39,7 +39,8 @@ $sourceNames = @(
     'Overlay', 'Ink', 'Detail', 'App', 'Follow', 'VoiceMeter', 'FloatingPen',
     'ReadyPen', 'DualPointer', 'VirtualTip', 'TextInput', 'QuickText',
     'ShapeGesture', 'ShapePalette', 'InkOptions', 'Controls', 'Pinning',
-    'InteractiveProbe', 'MicMode', 'DailyMode', 'NoteHold', 'LaunchSettings', 'Standby'
+    'InteractiveProbe', 'MicMode', 'DailyMode', 'NoteHold', 'LaunchSettings', 'Standby',
+    'UpdateDialog', 'UpdateFeed', 'UpdateInstaller', 'Updates'
 )
 foreach ($name in $sourceNames) { $shared += "src\$name.cs" }
 
@@ -68,11 +69,13 @@ try {
         'VoicePathTest', 'ContinueTest', 'GroupTest', 'LabelTest', 'TextInputTest', 'CollisionTest',
         'PresenceTest', 'PointerTest', 'DualLayerTest', 'DualPointerTest', 'QuickTextTest',
         'FigureTest', 'OptionsTest', 'GesturesTest', 'CaptureTest', 'InteractiveTest', 'MicModeTest',
-        'RadialTest', 'ShapeCancelTest', 'SweepTest', 'DailyModeTest', 'NoteHoldTest', 'StandbyTest', 'LaunchSettingsTest', 'ButtonMapTest'
+        'RadialTest', 'ShapeCancelTest', 'SweepTest', 'DailyModeTest', 'NoteHoldTest', 'StandbyTest', 'LaunchSettingsTest', 'ButtonMapTest',
+        'UpdateFeedTest', 'UpdateInstallerTest', 'UpdateUiTest'
     )
     $smoke = @(
         'InkTest', 'ReplyGateTest', 'VoicePathTest', 'LabelTest', 'DualPointerTest',
-        'FigureTest', 'OptionsTest', 'CaptureTest', 'RadialTest', 'SweepTest', 'LaunchSettingsTest'
+        'FigureTest', 'OptionsTest', 'CaptureTest', 'RadialTest', 'SweepTest', 'LaunchSettingsTest',
+        'UpdateFeedTest', 'UpdateInstallerTest', 'UpdateUiTest'
     )
     [void][IO.Directory]::CreateDirectory($testDir)
     foreach ($name in $all) {

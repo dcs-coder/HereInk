@@ -88,6 +88,8 @@ namespace HereInk
                 Menu(waitMenu,"打开圈这里",OpenManually);
                 Menu(waitMenu,"画笔设置…",delegate { WakeFromStandby(false); EditControls(); });
                 waitMenu.Items.Add(new Forms.ToolStripSeparator());
+                AddUpdateMenu(waitMenu);
+                waitMenu.Items.Add(new Forms.ToolStripSeparator());
                 Menu(waitMenu,"彻底退出圈这里",delegate { Shutdown(); });
             }
             tray.ContextMenuStrip=waitMenu;

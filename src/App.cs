@@ -14,7 +14,7 @@ using SD = System.Drawing;
 [assembly: AssemblyTitle("圈这里 · 屏幕画笔")]
 [assembly: AssemblyProduct("HereInk")]
 [assembly: AssemblyDescription("本地屏幕标注工具，配合 Skydive 使用")]
-[assembly: AssemblyVersion("2.5.1.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace HereInk
@@ -53,6 +53,7 @@ namespace HereInk
         public static int Main(string[] args)
         {
             AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
+            if(!UpdateInstaller.WaitForPrevious(args)) return 1;
             bool first;
             using (var mutex = new Mutex(true, Instance, out first))
             {
@@ -77,9 +78,16 @@ namespace HereInk
                     if (Array.IndexOf(args,"--enable-follow")>=0) FollowSettings.SetLaunchMode(1);
                     app.waiting=Array.IndexOf(args,"--wait-skydive")>=0;
                     app.Setup();
-                    if(app.waiting) app.StartStandby(new int[0]);
-                    else app.StartFollowing();
+                    if(app.waiting) {
+                        int[] ignore=new int[0];
+                        if(args.Length>0 && args[0]=="--hereink-restart") {
+                            try { using(var self=Process.GetCurrentProcess()) ignore=SkydiveWatch.TargetPids(self.SessionId); }
+                            catch(Exception) { /* The next scan will retry. */ }
+                        }
+                        app.StartStandby(ignore);
+                    } else app.StartFollowing();
                     app.StartDailyKey();
+                    app.StartUpdateChecks();
                     if (!app.waiting && (Array.IndexOf(args, "--quiet") < 0 || app.draw == null || app.clear == null)) app.Welcome(true);
                     return app.Run();
                 }
@@ -183,6 +191,8 @@ namespace HereInk
             Menu(menu, "复制 Skydive 自定义指令", CopyPrompt);
             if (File.Exists(FileAt("练习一下.html"))) Menu(menu, "打开练习页", delegate { Open("练习一下.html"); });
             if (File.Exists(FileAt("使用说明.txt"))) Menu(menu, "使用说明", delegate { Open("使用说明.txt"); });
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            AddUpdateMenu(menu);
             menu.Items.Add(new Forms.ToolStripSeparator());
             Menu(menu,"关闭画笔，等候下次 Skydive",CloseToStandby);
             closeToStandby=(Forms.ToolStripMenuItem)menu.Items[menu.Items.Count-1];
@@ -716,6 +726,7 @@ namespace HereInk
         protected override void OnExit(ExitEventArgs e)
         {
             stopping = true;
+            if(updatePoll!=null) updatePoll.Stop();
             StopStandby();
             if(ctrlPoll!=null) ctrlPoll.Stop();
             StopChordGuard();
