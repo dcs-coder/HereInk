@@ -11,7 +11,7 @@
 | [build.ps1](build.ps1) | 编译应用、嵌入资源、生成图标及运行测试 |
 | [LICENSE](LICENSE) | MIT 许可全文，构建时随应用一并复制 |
 
-应用入口和模式切换在 [App.cs](src/App.cs)。[DailyMode.cs](src/DailyMode.cs) 识别日常画笔手势，[ReadyPen.cs](src/ReadyPen.cs) 和 [DualPointer.cs](src/DualPointer.cs) 分别处理鼠标事件与虚拟笔尖。[ShapeGesture.cs](src/ShapeGesture.cs)、[TextInput.cs](src/TextInput.cs) 和 [Pinning.cs](src/Pinning.cs) 负责图形、文字和固定标注。
+应用入口和模式切换在 [App.cs](src/App.cs)。[DailyMode.cs](src/DailyMode.cs) 识别日常画笔手势。[Standby.cs](src/Standby.cs) 处理等候与唤醒，[LaunchSettings.cs](src/LaunchSettings.cs) 管理当前用户的启动快捷方式。[ReadyPen.cs](src/ReadyPen.cs) 和 [DualPointer.cs](src/DualPointer.cs) 分别处理鼠标事件与虚拟笔尖。[ShapeGesture.cs](src/ShapeGesture.cs)、[TextInput.cs](src/TextInput.cs) 和 [Pinning.cs](src/Pinning.cs) 负责图形、文字和固定标注。
 
 ## 本地构建
 
@@ -26,13 +26,15 @@
 
 ## 验证改动
 
-快速检查可运行 `.\build.ps1 -SmokeTests`。它会编译所有测试，再执行以下 10 组。
+[ButtonMapTest.cs](tests/ButtonMapTest.cs) 在应用内模拟鼠标消息，覆盖日常画笔、双光标、工具栏文字输入和单次画布。默认和互换两种布局都要验证清空后续画、取消草稿以及退出。该测试需要交互桌面，不会注册全局鼠标钩子。
+
+快速检查可运行 `.\build.ps1 -SmokeTests`。它会编译所有测试，再执行以下 11 组。
 
 | 覆盖范围 | 测试程序 |
 | --- | --- |
 | 笔迹、文字和图形渲染 | InkTest、LabelTest、FigureTest |
 | 圆盘布局、滑选与放置 | RadialTest、SweepTest |
-| 配置读写与按键校验 | OptionsTest |
+| 配置读写、按键校验与临时目录中的启动快捷方式 | OptionsTest、LaunchSettingsTest |
 | 双光标事件处理 | DualPointerTest |
 | 合成音量、进程归属与会话判定 | ReplyGateTest、VoicePathTest、CaptureTest |
 

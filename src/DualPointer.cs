@@ -106,10 +106,7 @@ namespace HereInk
             // drawing-mode exit and clear buttons have been exchanged.
             if(!rightExit && ShapeRight(kind,virtualPoint)) { NoteActivity(); return true; }
             if(!rightExit && NoteButton(kind,virtualPoint)) { NoteActivity(); return true; }
-            if(SwapButtons) {
-                if(kind==0x204 || kind==0x205) kind+=3;
-                else if(kind==0x207 || kind==0x208) kind-=3;
-            }
+            kind=DrawingButton(kind);
             if(rightExit) {
                 if(kind==0x205) { ReleaseVirtual(); return true; }
                 return false;

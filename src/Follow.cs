@@ -280,7 +280,7 @@ namespace HereInk
         }
     }
 
-    internal static class FollowSettings
+    internal static partial class FollowSettings
     {
         private static readonly string Login = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "圈这里 - Skydive 画笔.lnk");
         private static readonly string Target = Assembly.GetExecutingAssembly().Location;
@@ -310,35 +310,6 @@ namespace HereInk
             Directory.CreateDirectory(Path.GetDirectoryName(Settings));
             File.WriteAllLines(Settings,new [] { AutoClear ? "voiceOptIn=on" : "voiceOptIn=off", Float ? "float=on" : "float=off",
                 Resume ? "resume=on" : "resume=off", MicDual ? "micDual=on" : "micDual=off", PassControls ? "passControls=on" : "passControls=off", "seconds="+ClearSeconds });
-        }
-        internal static bool AtLogin { get { return File.Exists(Login); } }
-        private static object Prop(object target, string name, params object[] args)
-        {
-            var flags = args.Length == 0 ? BindingFlags.GetProperty : BindingFlags.SetProperty;
-            return target.GetType().InvokeMember(name, flags, null, target, args);
-        }
-        internal static void SetLogin(bool enable)
-        {
-            if (!enable && !AtLogin) return;
-            object shell = null, link = null;
-            try
-            {
-                shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-                link = shell.GetType().InvokeMember("CreateShortcut",BindingFlags.InvokeMethod,null,shell,new object[] { Login });
-                if (AtLogin && !string.Equals((string)Prop(link,"TargetPath"), Target, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("此名称的快捷方式已经指向其他程序，已保留原文件。");
-                if (!enable) { File.Delete(Login); return; }
-                Prop(link, "TargetPath", Target);
-                Prop(link, "Arguments", "--quiet");
-                Prop(link, "WorkingDirectory", Path.GetDirectoryName(Target));
-                Prop(link, "Description", "在本机托盘待命，Skydive 运行时显示画笔。");
-                link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null,link,null);
-            }
-            finally
-            {
-                if (link != null) Marshal.ReleaseComObject(link);
-                if (shell != null) Marshal.ReleaseComObject(shell);
-            }
         }
     }
 }

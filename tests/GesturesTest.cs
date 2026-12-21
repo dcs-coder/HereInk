@@ -203,6 +203,7 @@ namespace HereInk
         }
         private static void Ordinary()
         {
+            Config.SwapButtons=false;
             FollowSettings.ClearSeconds=1; Config.HoldMs=300; Config.FixMs=500;
             Call("PresenceChanged",true); Call("BeginOn",Area); Pump(90);
             var input=Ready;

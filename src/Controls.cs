@@ -62,13 +62,21 @@ namespace HereInk
             ReleaseDrawing();
             if(pen!=null) pen.Hide();
             bool saved=false;
-            var view=new InkOptions { FixMs=controls.FixMs, HoldMs=controls.HoldMs, ToggleMs=controls.ToggleMs, SwapButtons=controls.SwapButtons };
+            var view=new InkOptions { LaunchMode=launchMode, FixMs=controls.FixMs, HoldMs=controls.HoldMs, ToggleMs=controls.ToggleMs, SwapButtons=controls.SwapButtons };
             for(int i=0;i<ids.Length;i++) view.Keys[i]=boundKeys[i]??controls.Keys[i];
             settingsWindow=InkOptions.CreateWindow(view,delegate(InkOptions next) {
                 string error=BindKeys(next,false);
                 if(error!=null) return error;
-                try { next.Save(); }
-                catch(Exception e) { UnbindKeys(); return "未能保存设置。"+e.GetBaseException().Message; }
+                int before=launchMode;
+                try {
+                    ChangeLaunchMode(next.LaunchMode);
+                    next.Save();
+                } catch(Exception e) {
+                    UnbindKeys();
+                    try { ChangeLaunchMode(before); }
+                    catch(Exception rollback) { return "请检查启动方式。"+rollback.GetBaseException().Message; }
+                    return "未能保存设置。"+e.GetBaseException().Message;
+                }
                 controls=next;
                 if(overlay!=null) overlay.Options=controls;
                 saved=true;
@@ -92,7 +100,7 @@ namespace HereInk
             string hold=controls.HoldMs==0 ? "长按圆盘已关闭" : "左键按住 "+(controls.HoldMs/1000.0)+" 秒，滑向图形，松开选中";
             string fix=controls.FixMs==0 ? "自动固定已关闭" : "笔画或文字按住左键 "+(controls.FixMs/1000.0)+" 秒变黄并固定";
             return daily+"。\n单击画圈，拖动画线，双击写字。\n"+hold+"。\n移动调大小，左键放置，右键取消。\n"+fix+"。\n"+
-                (controls.SwapButtons ? "双光标下右键清除，中键退出。" : "双光标下中键清除，右键退出。");
+                (controls.SwapButtons ? "两种模式都用右键清空，中键退出。" : "两种模式都用中键清空，右键退出。");
         }
     }
 }

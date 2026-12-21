@@ -106,17 +106,19 @@ namespace HereInk
             var element=node as UIElement;
             if(element!=null) element.InvalidateMeasure();
         }
+        private string mouseHint;
         internal void UpdateHint(string dualKey,bool swap)
         {
+            mouseHint=swap ? "右键清空，中键退出" : "中键清空，右键退出";
             ((Button)view.FindName("Dual")).ToolTip="用红色笔尖画图，系统鼠标独立操作。"+
-                (swap?"中键退出":"右键退出")+(dualKey==null?"":"  ·  "+dualKey);
+                mouseHint+(dualKey==null?"":"  ·  "+dualKey);
         }
         internal void Present(bool hasInk, bool ready=false, bool canEscape=true,bool busy=false,bool mic=false)
         {
             erase.Visibility = hasInk && !busy ? Visibility.Visible : Visibility.Collapsed;
             var label=(TextBlock)view.FindName("TitleText");
             label.Text=busy ? "鼠标忙 · 暂停绘制" : mic ? "语音中 · 双光标" : ready ? "可直接续画" : "画笔";
-            ((Button)view.FindName("Draw")).ToolTip=mic ? "Skydive 正在使用麦克风，点击回到双光标" : ready ? "点击退出画笔。画笔开启时按住 Alt 可临时放行点击" : "点击开始绘画，双击写字，按 Esc 退出";
+            ((Button)view.FindName("Draw")).ToolTip=mic ? "Skydive 正在使用麦克风，点击回到双光标" : ready ? mouseHint+"。按住 Alt 可临时放行点击" : "点击开始绘画，双击写字。"+mouseHint;
             label.Foreground=busy ? System.Windows.Media.Brushes.Wheat : ready ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(144,234,213)) : System.Windows.Media.Brushes.White;
             ((Button)view.FindName("Draw")).MinWidth=busy || mic ? 154 : ready ? 116 : 71;
             ((Button)view.FindName("TypeNote")).Visibility=busy || mic ? Visibility.Collapsed : Visibility.Visible;

@@ -14,7 +14,7 @@ using SD = System.Drawing;
 [assembly: AssemblyTitle("圈这里 · 屏幕画笔")]
 [assembly: AssemblyProduct("HereInk")]
 [assembly: AssemblyDescription("本地屏幕标注工具，配合 Skydive 使用")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace HereInk
@@ -42,7 +42,7 @@ namespace HereInk
         private bool skyRunning, desktopInput, standalone;
         private bool NormalAvailable { get { return FollowSettings.Resume && (standalone || (skyRunning && FollowSettings.Float)); } }
         private readonly ReplyGate reply = new ReplyGate();
-        private Forms.ToolStripMenuItem floatItem, voiceItem, loginItem;
+        private Forms.ToolStripMenuItem floatItem, voiceItem;
         private ReadyPen readyPen;
         private SD.Rectangle readyBounds;
         private bool escapeBound;
@@ -58,7 +58,8 @@ namespace HereInk
             {
                 if (!first)
                 {
-                    try { using (var signal = EventWaitHandle.OpenExisting(Instance + ".Wake")) signal.Set(); }
+                    if (Array.IndexOf(args,"--quiet")>=0 || Array.IndexOf(args,"--wait-skydive")>=0) return 0;
+                    try { using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, Instance + ".Wake")) signal.Set(); }
                     catch (WaitHandleCannotBeOpenedException) { }
                     return 0;
                 }
@@ -72,11 +73,14 @@ namespace HereInk
                         MessageBox.Show("本次标注已结束。\n" + e.Exception.Message, "圈这里", MessageBoxButton.OK, MessageBoxImage.Warning);
                     };
                     app.desktopInput=true;
+                    app.wake=new EventWaitHandle(false, EventResetMode.AutoReset, Instance + ".Wake");
+                    if (Array.IndexOf(args,"--enable-follow")>=0) FollowSettings.SetLaunchMode(1);
+                    app.waiting=Array.IndexOf(args,"--wait-skydive")>=0;
                     app.Setup();
-                    if (Array.IndexOf(args,"--enable-follow") >= 0) FollowSettings.SetLogin(true);
-                    app.StartFollowing();
+                    if(app.waiting) app.StartStandby(new int[0]);
+                    else app.StartFollowing();
                     app.StartDailyKey();
-                    if (Array.IndexOf(args, "--quiet") < 0 || app.draw == null || app.clear == null) app.Welcome(true);
+                    if (!app.waiting && (Array.IndexOf(args, "--quiet") < 0 || app.draw == null || app.clear == null)) app.Welcome(true);
                     return app.Run();
                 }
                 catch (Exception ex)
@@ -111,7 +115,8 @@ namespace HereInk
             messages = new HwndSource(cfg);
             messages.AddHook(Hotkey);
             controls=InkOptions.Load();
-            BindKeys(controls,true);
+            if(!waiting) BindKeys(controls,true);
+            launchMode=desktopInput ? FollowSettings.LaunchMode : 0;
             UpdateKeys();
             var menu = new Forms.ContextMenuStrip();
             menu.Font = new SD.Font("Microsoft YaHei UI", 10);
@@ -123,7 +128,7 @@ namespace HereInk
             Menu(menu, "双光标画笔（实验）    " + dualKey, ToggleDual);
             Menu(menu,"固定上一笔",FixLast);
             Menu(menu,"选择图形",ShapesAtPointer);
-            Menu(menu,"按键和手势设置…",EditControls);
+            Menu(menu,"画笔设置…",EditControls);
             menu.Opening += delegate { previewItem.Enabled = overlay != null && !overlay.Editing && !takingPreview; };
             menu.Items.Add(new Forms.ToolStripSeparator());
             floatItem = Option(menu,"Skydive 运行时显示画笔",delegate {
@@ -163,14 +168,15 @@ namespace HereInk
                 if (!FollowSettings.Resume) ReleaseDrawing();
                 RefreshPen(); FollowSettings.Save();
             });
-            loginItem = Option(menu,"登录后在托盘待命",delegate { FollowSettings.SetLogin(!FollowSettings.AtLogin); });
+            var startMenu=CreateLaunchMenu();
+            menu.Items.Add(startMenu);
             menu.Opening += delegate {
                 resumeItem.Checked = FollowSettings.Resume;
                 passItem.Checked=FollowSettings.PassControls;
                 floatItem.Checked = FollowSettings.Float;
                 micItem.Checked=FollowSettings.MicDual;
                 voiceItem.Checked = FollowSettings.AutoClear;
-                loginItem.Checked = FollowSettings.AtLogin;
+                closeToStandby.Available=launchMode==2;
             };
             menu.Items.Add(new Forms.ToolStripSeparator());
             Menu(menu, "查看快捷键", delegate { Welcome(false); });
@@ -178,19 +184,26 @@ namespace HereInk
             if (File.Exists(FileAt("练习一下.html"))) Menu(menu, "打开练习页", delegate { Open("练习一下.html"); });
             if (File.Exists(FileAt("使用说明.txt"))) Menu(menu, "使用说明", delegate { Open("使用说明.txt"); });
             menu.Items.Add(new Forms.ToolStripSeparator());
-            Menu(menu, "退出圈这里", delegate { Shutdown(); });
+            Menu(menu,"关闭画笔，等候下次 Skydive",CloseToStandby);
+            closeToStandby=(Forms.ToolStripMenuItem)menu.Items[menu.Items.Count-1];
+            Menu(menu, "彻底退出圈这里", delegate { Shutdown(); });
+            normalMenu=menu;
             icon = SD.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             tray = new Forms.NotifyIcon { Icon = icon, Text = "圈这里  ·  " + (draw ?? "单击标注") + " 标注   " + (clear ?? "右键") + " 清除",
                 ContextMenuStrip = menu, Visible = true };
             UpdateKeys();
             tray.MouseClick += delegate(object o, Forms.MouseEventArgs e)
             {
+                if (waiting) {
+                    if(e.Button==Forms.MouseButtons.Left) Dispatcher.BeginInvoke(new Action(OpenManually));
+                    return;
+                }
                 if (e.Button == Forms.MouseButtons.Left) Dispatcher.BeginInvoke(new Action(Toggle));
                 if (e.Button == Forms.MouseButtons.Middle) UserErase();
             };
-            wake = new EventWaitHandle(false, EventResetMode.AutoReset, Instance + ".Wake");
+            if(wake==null) wake=new EventWaitHandle(false,EventResetMode.AutoReset);
             waiter = ThreadPool.RegisterWaitForSingleObject(wake, delegate {
-                Dispatcher.BeginInvoke(new Action(delegate { if (!stopping && !Dual && (overlay == null || !overlay.Editing)) Welcome(false); }));
+                Dispatcher.BeginInvoke(new Action(OpenManually));
             }, null, -1, false);
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += DisplayChanged;
             Microsoft.Win32.SystemEvents.SessionSwitch += OnSession;
@@ -209,7 +222,7 @@ namespace HereInk
         }
         private void PresenceChanged(bool value)
         {
-            if (stopping || value == skyRunning) return;
+            if (stopping || waiting || value == skyRunning) return;
             skyRunning = value;
             if(!value) { micActive=micRequested=autoDual=false; if(micRetry!=null) micRetry.Stop(); }
             if (!value && Dual) { if(overlay!=null && overlay.VirtualText) overlay.NoteClick(false); LeaveDrawing(); return; }
@@ -219,7 +232,7 @@ namespace HereInk
         }
         private void RefreshPen()
         {
-            if (stopping || Dispatcher.HasShutdownStarted) return;
+            if (stopping || waiting || Dispatcher.HasShutdownStarted) return;
             if (settingsWindow!=null || Dual || (!standalone && (!skyRunning || !FollowSettings.Float)) || (overlay != null && overlay.Editing) || preview != null || takingPreview)
             {
                 if (pen != null && pen.IsVisible) pen.Hide();
@@ -257,8 +270,10 @@ namespace HereInk
         }
         private IntPtr Hotkey(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)
         {
+            if (msg==0xff) CheckChord(l);
             if (msg == 0x312)
             {
+                unchecked { chordActivity++; }
                 if ((int)w == 11) { handled = true; Dispatcher.BeginInvoke(new Action(Toggle)); }
                 if ((int)w == 12) { handled = true; Dispatcher.BeginInvoke(new Action(UserErase)); }
                 if ((int)w == 13 && escapeBound) {
@@ -462,7 +477,7 @@ namespace HereInk
                 return (floating!=null && floating.Contains(pos)) || (layer!=null && layer.OverTools(pos));
             },delegate(int kind,SD.Point pt) {
                 if (readyPen!=next || stopping) return;
-                if(kind==ReadyPen.Cancel) { if(Dual) EndDual(); else EscapeDrawing(); return; }
+                if(kind==ReadyPen.Cancel) { if(Dual) EndDual(); else LeaveDrawing(); return; }
                 if(kind==ReadyPen.CancelFigure) {
                     if(overlay!=null && overlay.Shaping) overlay.CancelShape();
                     return;
@@ -701,7 +716,9 @@ namespace HereInk
         protected override void OnExit(ExitEventArgs e)
         {
             stopping = true;
+            StopStandby();
             if(ctrlPoll!=null) ctrlPoll.Stop();
+            StopChordGuard();
             if(micRetry!=null) micRetry.Stop();
             StopReady(); CancelTimer();
             if (watcher != null) watcher.Dispose();
@@ -714,7 +731,9 @@ namespace HereInk
                 UnbindKeys();
                 messages.Dispose();
             }
-            if (tray != null) { tray.Visible = false; tray.ContextMenuStrip.Dispose(); tray.Dispose(); }
+            if (tray != null) { tray.Visible = false; tray.ContextMenuStrip=null; tray.Dispose(); }
+            if(normalMenu!=null) normalMenu.Dispose();
+            if(waitMenu!=null) waitMenu.Dispose();
             if (icon != null) icon.Dispose();
             base.OnExit(e);
         }

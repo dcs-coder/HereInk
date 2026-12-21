@@ -64,9 +64,9 @@ namespace HereInk
                 if(Surface.IsMouseCaptured) Surface.ReleaseMouseCapture();
                 QuickText=true;
                 SelectText();
-                // Keep the rest of the desktop accessible to other pointers.
-                // The editor is the only new interactive element.
-                Surface.Drawing=false;
+                // Only the routed editor can receive clicks through the pen
+                // hook. A local editor still needs the canvas for mouse commands.
+                Surface.Drawing=!VirtualText;
                 Surface.InvalidateVisual();
                 EditAt(firstPoint);
                 return true;

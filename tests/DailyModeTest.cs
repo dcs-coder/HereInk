@@ -36,13 +36,28 @@ namespace HereInk
             Pump(70);
         }
         static void Exercise() {
+            var parameters=new System.Windows.Interop.HwndSourceParameters("HereInk gesture test")
+                { ParentWindow=new IntPtr(-3), WindowStyle=0, Width=0, Height=0 };
+            using(var target=new System.Windows.Interop.HwndSource(parameters)) {
+                var window=typeof(App).GetField("messages",Private);
+                window.SetValue(app,target);
+                var register=typeof(App).GetMethod("GuardRegistration",Private);
+                try {
+                    Check((bool)register.Invoke(app,new object[]{true}),"Windows accepts the temporary shortcut guard");
+                    Check((bool)register.Invoke(app,new object[]{false}),"Windows releases the temporary shortcut guard");
+                } finally { window.SetValue(app,null); }
+            }
             var ctrl=new ControlHold();
+            Check(!App.IsChord(0,0,0) && !App.IsChord(1,0,0x11) && !App.IsChord(1,0,0xa2) &&
+                  !App.IsChord(1,0,0xa3),"movement and left/right Ctrl repeats do not cancel the hold");
+            Check(App.IsChord(1,0,0x43) && App.IsChord(1,0,0x56) && App.IsChord(0,0x400,0) &&
+                  App.IsChord(0,1,0) && App.IsChord(0,0x800,0),"copy, paste, wheel and click still cancel the hold");
             Check(!ctrl.Sample(100,600,true,false,1) && !ctrl.Sample(699,600,true,false,1) &&
                   ctrl.Sample(700,600,true,false,1),"hold reaches threshold once");
             Check(!ctrl.Sample(5000,600,true,false,1) && !ctrl.Sample(5100,600,false,false,1),
                 "repeat and up do not retrigger");
             Check(!ctrl.Sample(5200,600,true,false,2) && !ctrl.Sample(5250,600,true,false,3) &&
-                  !ctrl.Sample(7200,600,true,false,3),"typing, scrolling or mouse motion invalidates the entire hold");
+                  !ctrl.Sample(7200,600,true,false,3),"typing or scrolling invalidates the entire hold");
             ctrl.Sample(7300,600,false,false,3);
             Check(!ctrl.Sample(7400,300,true,true,4) && !ctrl.Sample(8500,300,true,false,4),
                 "combination cannot become a hold until Ctrl released");

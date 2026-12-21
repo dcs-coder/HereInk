@@ -182,16 +182,31 @@ namespace HereInk
                 StopDwell(); StopHold();
                 if (Surface.Current != null) { Surface.Current = null; Refresh(); WaitForNextStroke(); }
             };
+            // Toolbar text entry and one-shot drawing do not use the pen hook.
+            // Pair the press and release here too, including over the editor.
+            MouseButton? localButton=null;
+            bool wasText=false, wasShape=false;
             PreviewMouseDown += delegate(object o,MouseButtonEventArgs e) {
-                if(e.ChangedButton!=MouseButton.Middle || !Editing || RoutedStroke || TextMode) return;
+                if(!Editing || RoutedStroke || VirtualText ||
+                   (e.ChangedButton!=MouseButton.Middle && e.ChangedButton!=MouseButton.Right)) return;
+                localButton=e.ChangedButton;
+                wasText=TextMode; wasShape=Shaping;
                 e.Handled=true;
-                ResetShape(); ResetTap(); multiPause.Stop();
-                Surface.Current=null; Surface.Marks.Clear(); ReleaseCapture(); Refresh();
             };
-            PreviewMouseRightButtonDown += delegate(object o, MouseButtonEventArgs e) {
-                if (Editor!=null && Editor.IsMouseOver) return;
-                e.Handled = true;
-                if (Shaping) CancelShape(); else if (TextMode) EndText(false); else Cancel();
+            PreviewMouseUp += delegate(object o,MouseButtonEventArgs e) {
+                if(localButton!=e.ChangedButton) return;
+                localButton=null;
+                e.Handled=true;
+                if(!Editing || RoutedStroke || VirtualText || wasText!=TextMode || wasShape!=Shaping) return;
+                bool middle=e.ChangedButton==MouseButton.Middle;
+                if(TextMode) {
+                    if(middle) Surface.Marks.Clear();
+                    EndText(false,returnToPen:true);
+                } else if(Shaping && !middle) CancelShape();
+                else if(middle!=(Options!=null && Options.SwapButtons)) {
+                    ResetShape(); ResetTap(); multiPause.Stop();
+                    Surface.Current=null; Surface.Marks.Clear(); ReleaseCapture(); Refresh();
+                } else Cancel();
             };
             PreviewKeyDown += Keys;
             // If the user switches away, never leave an invisible input blocker.

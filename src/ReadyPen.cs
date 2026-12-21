@@ -64,7 +64,7 @@ namespace HereInk
         private readonly Action drain;
         private volatile uint workerId;
         private volatile bool installed,disposed;
-        private bool dragging, swallowRelease, swallowRight, swallowMiddle;
+        private bool dragging, swallowRelease, clearHeld, exitHeld;
         internal volatile bool WatchMoves;
         internal bool SwapButtons;
         private int pending, scheduled, queuedMoves, buttons;
@@ -204,27 +204,44 @@ namespace HereInk
             AbortDrag();
             if(Interlocked.Exchange(ref busyPosted,1)==0) Post(Busy,SD.Point.Empty);
         }
+        // The normal and virtual pen share the same drawing controls. Drafts
+        // and shape previews get first refusal on the physical buttons.
+        private int DrawingButton(int kind)
+        {
+            if(!SwapButtons) return kind;
+            switch(kind) {
+                case 0x204: return 0x207;
+                case 0x205: return 0x208;
+                case 0x207: return 0x204;
+                case 0x208: return 0x205;
+                default: return kind;
+            }
+        }
         internal bool Route(int kind, SD.Point p, bool injected)
         {
             if(disposed) return false;
             long now=ReplyGate.Now;
             if(injected) { Foreign(kind,now); return false; }
+            int button=DrawingButton(kind);
+            // Own both edges, even after the pointer leaves the drawing area.
+            // Waiting for release keeps the exit click out of the desktop.
+            if(button==0x208 && clearHeld) { clearHeld=false; return true; }
+            if(button==0x205 && exitHeld) {
+                exitHeld=false;
+                Post(Cancel,p);
+                return true;
+            }
             if(ShapeRight(kind,p) || NoteButton(kind,p)) return true;
             if(Controls!=null && !dragging && (kind==Move || kind==Down || kind==Up))
                 Controls.Observe(p);
             // Keep quick movements immediately after selecting a shape.
             if(kind==Move && !dragging && (WatchMoves || HasInput)) { if(!Paused) Post(Hover,p); return false; }
-            if(kind==0x208 && swallowMiddle) { swallowMiddle=false; return true; }
-            if(kind==0x207 && area.Contains(p)) {
+            if((button==0x207 || button==0x204) && area.Contains(p)) {
                 AbortDrag();
-                swallowMiddle=true;
-                Post(Erase,p);
-                return true;
-            }
-            if(kind==0x205 && swallowRight) { swallowRight=false; return true; }
-            if(kind==0x204 && dragging && !Paused) {
-                swallowRight=true;
-                Post(Cancel,p);
+                if(button==0x207) {
+                    clearHeld=true;
+                    Post(Erase,p);
+                } else exitHeld=true;
                 return true;
             }
             if(kind==Down)

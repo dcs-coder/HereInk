@@ -172,7 +172,7 @@ namespace HereInk
             }
         }
 
-        internal void EndText(bool commit,bool resume=true,bool fix=false)
+        internal void EndText(bool commit,bool resume=true,bool fix=false,bool returnToPen=false)
         {
             if(!TextMode || closing)return;
             StopNoteHold();
@@ -197,6 +197,15 @@ namespace HereInk
             editLayer=null;
             LastRelease=ReplyGate.Now;
             NotifyTextMode();
+            if(returnToPen) {
+                QuickText=false;
+                Surface.Drawing=true;
+                Surface.Cursor=Cursors.Cross;
+                if(ReturnToTools!=null) ReturnToTools();
+                Refresh();
+                WaitForNextStroke();
+                return;
+            }
             if(QuickText && QuickFinished!=null) {
                 QuickText=false;
                 QuickFinished(anchor,resume);

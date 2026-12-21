@@ -26,6 +26,7 @@ namespace HereInk
                 value.FixMs = 0;
                 value.HoldMs = 300;
                 value.ToggleMs = 925;
+                value.LaunchMode = 2;
                 value.SwapButtons = true;
                 value.Keys[2] = "Shift+ctrl+f12";
                 value.WriteFile(path);
@@ -33,6 +34,8 @@ namespace HereInk
                 Check(actual.FixMs == 0 && actual.HoldMs == 300 && actual.ToggleMs == 925 && actual.SwapButtons &&
                     actual.Keys[2] == "Ctrl+Shift+F12", "atomic replacement and normalization");
                 Check(Array.IndexOf(File.ReadAllLines(path), "toggleMs=925") >= 0, "Ctrl hold storage key");
+                Check(actual.LaunchMode == 0 && File.ReadAllText(path).IndexOf("launch", StringComparison.OrdinalIgnoreCase) < 0,
+                    "startup state is not persisted in shortcut settings");
                 value.Keys[4] = "CTRL+shift+F12";
                 bool rejected = false;
                 try { value.WriteFile(path); }
@@ -74,6 +77,35 @@ namespace HereInk
         private static void Click(Window w, string name)
         {
             Find<Button>(w, name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        private static void LaunchModes()
+        {
+            string[] hints = { "双击", "系统托盘", "不占用绘画热键" };
+            for (int i = 0; i < 3; i++)
+            {
+                var current = new InkOptions { LaunchMode = i };
+                InkOptions saved = null;
+                var w = InkOptions.CreateWindow(current, delegate(InkOptions draft) { saved = draft; return null; });
+                var hint = Find<TextBlock>(w, "LaunchHint");
+                Check(Find<RadioButton>(w, "LaunchMode" + i).IsChecked == true && hint.Text.Contains(hints[i]),
+                    "initial startup mode and hint " + i);
+                int next = (i + 1) % 3;
+                Find<RadioButton>(w, "LaunchMode" + next).IsChecked = true;
+                Click(w, "Defaults");
+                for (int j = 0; j < 3; j++)
+                    Check(Find<RadioButton>(w, "LaunchMode" + j).IsChecked == (j == next),
+                        "startup choices remain exclusive after reset");
+                Check(hint.Text.Contains(hints[next]) && current.LaunchMode == i && saved == null,
+                    "startup preview does not apply changes");
+                Click(w, "SaveOptions");
+                Check(saved != null && saved.LaunchMode == next && current.LaunchMode == i, "save launch choice " + next);
+            }
+            var original = new InkOptions { LaunchMode = 1 };
+            bool applied = false;
+            var cancel = InkOptions.CreateWindow(original, delegate { applied = true; return null; });
+            Find<RadioButton>(cancel, "LaunchMode2").IsChecked = true;
+            Click(cancel, "CancelOptions");
+            Check(!applied && original.LaunchMode == 1, "cancel preserves the original startup choice");
         }
         private static void Editor()
         {
@@ -141,8 +173,9 @@ namespace HereInk
             foreach (var invalid in new[] { null, "X", "Ctrl", "Ctrl++Q", "Win+J", "Shift+F0", "Alt+F13", "Ctrl+CTRL+J" })
                 Check(!InkOptions.Parse(invalid, out mods, out vk), "invalid " + invalid);
             Storage();
+            LaunchModes();
             Editor();
-            Console.WriteLine("PASS OptionsTest: parser, legacy settings, Ctrl hold, defaults, validation, key swap and retry.");
+            Console.WriteLine("PASS OptionsTest: launch choices, parser, legacy settings, Ctrl hold, defaults, validation, key swap and retry.");
             return 0;
         }
     }

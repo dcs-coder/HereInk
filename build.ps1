@@ -39,7 +39,7 @@ $sourceNames = @(
     'Overlay', 'Ink', 'Detail', 'App', 'Follow', 'VoiceMeter', 'FloatingPen',
     'ReadyPen', 'DualPointer', 'VirtualTip', 'TextInput', 'QuickText',
     'ShapeGesture', 'ShapePalette', 'InkOptions', 'Controls', 'Pinning',
-    'InteractiveProbe', 'MicMode', 'DailyMode', 'NoteHold'
+    'InteractiveProbe', 'MicMode', 'DailyMode', 'NoteHold', 'LaunchSettings', 'Standby'
 )
 foreach ($name in $sourceNames) { $shared += "src\$name.cs" }
 
@@ -68,11 +68,11 @@ try {
         'VoicePathTest', 'ContinueTest', 'GroupTest', 'LabelTest', 'TextInputTest', 'CollisionTest',
         'PresenceTest', 'PointerTest', 'DualLayerTest', 'DualPointerTest', 'QuickTextTest',
         'FigureTest', 'OptionsTest', 'GesturesTest', 'CaptureTest', 'InteractiveTest', 'MicModeTest',
-        'RadialTest', 'ShapeCancelTest', 'SweepTest', 'DailyModeTest', 'NoteHoldTest'
+        'RadialTest', 'ShapeCancelTest', 'SweepTest', 'DailyModeTest', 'NoteHoldTest', 'StandbyTest', 'LaunchSettingsTest', 'ButtonMapTest'
     )
     $smoke = @(
         'InkTest', 'ReplyGateTest', 'VoicePathTest', 'LabelTest', 'DualPointerTest',
-        'FigureTest', 'OptionsTest', 'CaptureTest', 'RadialTest', 'SweepTest'
+        'FigureTest', 'OptionsTest', 'CaptureTest', 'RadialTest', 'SweepTest', 'LaunchSettingsTest'
     )
     [void][IO.Directory]::CreateDirectory($testDir)
     foreach ($name in $all) {

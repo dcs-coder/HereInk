@@ -13,6 +13,8 @@ namespace HereInk
     internal sealed class InkOptions
     {
         internal int FixMs = 2000, HoldMs = 600, ToggleMs = 600;
+        // Dialog state only. The application manages the Windows startup entry.
+        internal int LaunchMode; // 0 manual, 1 tray at login, 2 when Skydive starts
         internal bool SwapButtons;
         internal string[] Keys = { "Ctrl+Alt+Q", "Ctrl+Alt+J", "Ctrl+Alt+D", "Ctrl+Alt+P", "Ctrl+Alt+N" };
         private static readonly string[] Names = { "切换日常画笔", "全部清除", "双光标", "固定上一笔", "打开图形圆盘" };
@@ -168,6 +170,7 @@ namespace HereInk
                                       swap = new CheckBox { Name = "Swap" };
             private readonly TextBlock message = Label("", 12.5, Alert);
             private readonly TextBlock mapping = Label("", 13, Ink);
+            private readonly RadioButton[] launch = new RadioButton[3];
             private readonly Button save;
 
             private static TextBlock Label(string value, double size, Brush color)
@@ -240,6 +243,69 @@ namespace HereInk
                 row.Children.Add(left);
                 parent.Children.Add(row);
             }
+            private void LaunchSection(StackPanel body, int current)
+            {
+                var panel = Section(body, "启动方式");
+                var row = new Grid();
+                panel.Children.Add(row);
+                var help = Label("", 12, Muted);
+                help.Name = "LaunchHint";
+                help.TextWrapping = TextWrapping.Wrap;
+                help.LineHeight = 18;
+                help.MinHeight = 36;
+                help.Margin = new Thickness(2, 6, 2, 0);
+                panel.Children.Add(help);
+
+                var frame = new FrameworkElementFactory(typeof(Border));
+                frame.SetValue(Border.CornerRadiusProperty, new CornerRadius(7));
+                frame.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+                frame.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+                frame.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(BorderBrushProperty));
+                var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+                presenter.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                presenter.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+                frame.AppendChild(presenter);
+                var style = new Style(typeof(RadioButton));
+                style.Setters.Add(new Setter(TemplateProperty, new ControlTemplate(typeof(RadioButton)) { VisualTree = frame }));
+                style.Setters.Add(new Setter(BackgroundProperty, FieldFill));
+                style.Setters.Add(new Setter(ForegroundProperty, Ink));
+                style.Setters.Add(new Setter(BorderBrushProperty, Line));
+                var selected = new Trigger { Property = RadioButton.IsCheckedProperty, Value = true };
+                selected.Setters.Add(new Setter(BackgroundProperty, Mint));
+                selected.Setters.Add(new Setter(ForegroundProperty, Navy));
+                selected.Setters.Add(new Setter(FontWeightProperty, FontWeights.SemiBold));
+                style.Triggers.Add(selected);
+                foreach (var property in new[] { IsMouseOverProperty, IsKeyboardFocusedProperty })
+                {
+                    var highlight = new Trigger { Property = property, Value = true };
+                    highlight.Setters.Add(new Setter(BorderBrushProperty, Ink));
+                    style.Triggers.Add(highlight);
+                }
+
+                string[] labels = { "仅手动打开", "登录时在托盘待命", "随 Skydive 启动" };
+                string[] hints = {
+                    "登录后不自动运行。需要时双击「圈这里.exe」打开画笔。",
+                    "登录后画笔常驻系统托盘。不开 Skydive 也能直接用绘画快捷键。",
+                    "登录后等候 Skydive 启动，不占用绘画热键组合。\n也可长按 Ctrl 或点托盘图标提前打开画笔。"
+                };
+                for (int i = 0; i < launch.Length; ++i)
+                {
+                    int mode = i;
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 ? 3 : 4, GridUnitType.Star) });
+                    var button = new RadioButton {
+                        Name = "LaunchMode" + i, Style = style, Content = labels[i], ToolTip = hints[i],
+                        FontSize = 13, Cursor = Cursors.Hand, MinHeight = 33,
+                        Margin = new Thickness(i == 0 ? 0 : 5, 1, 0, 0)
+                    };
+                    AutomationProperties.SetHelpText(button, hints[i]);
+                    button.Checked += delegate { help.Text = hints[mode]; };
+                    Grid.SetColumn(button, i);
+                    row.Children.Add(button);
+                    launch[i] = button;
+                }
+                // Resetting hotkeys and gestures must not change the launch preference.
+                launch[current >= 0 && current < launch.Length ? current : 0].IsChecked = true;
+            }
             private static void Interval(StackPanel panel, CheckBox enable, TextBox field,
                                          string action, string detail)
             {
@@ -307,6 +373,7 @@ namespace HereInk
                 message.Margin = new Thickness(0, 0, 0, 7);
                 footer.Children.Add(message);
                 var reset = ActionButton("Defaults", "恢复默认", 92, PanelFill, Muted);
+                reset.ToolTip = "恢复按键和手势的默认值，保留启动方式";
                 reset.Click += delegate { Fill(new InkOptions()); };
                 var cancel = ActionButton("CancelOptions", "取消", 78, Line, Ink);
                 cancel.Click += delegate { Close(); };
@@ -323,16 +390,20 @@ namespace HereInk
                 var body = new StackPanel();
                 inner.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                     HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false });
+                LaunchSection(body, current.LaunchMode);
                 var delays = Section(body, "手势与计时");
-                Interval(delays, toggleOn, toggle, "单独长按 Ctrl，切换日常画笔", "0.3–3 秒。使用组合键时不会触发长按手势。");
+                Interval(delays, toggleOn, toggle, "单独长按 Ctrl，切换日常画笔", "0.3–3 秒。可移动鼠标，组合键照常使用。");
                 Interval(delays, fixOn, fix, "画完或放置文字时，按住左键固定", "0.5–10 秒。停稳变黄后松手，不会自动清除。");
                 Interval(delays, holdOn, hold, "在起点按住左键，打开图形圆盘", "0.3–3 秒。取消勾选可关闭对应手势。");
-                var controls = Section(body, "双光标鼠标操作");
+                var controls = Section(body, "绘画鼠标操作（两种模式通用）");
                 Configure(swap, "互换按键");
                 swap.Checked += delegate { UpdateMapping(); };
                 swap.Unchecked += delegate { UpdateMapping(); };
                 mapping.FontWeight = FontWeights.SemiBold;
                 Split(controls, mapping, swap);
+                var mouseHelp = Label("写字时右键取消草稿，中键清空全部。选图形时右键取消。", 12, Muted);
+                mouseHelp.TextWrapping = TextWrapping.Wrap;
+                controls.Children.Add(mouseHelp);
                 var shortcuts = Section(body, "全局快捷键");
                 var intro = Label("快捷键无需长按。点框录入 Ctrl、Alt 或 Shift 加字母、数字或 F1–F12。", 12, Muted);
                 intro.TextWrapping = TextWrapping.Wrap;
@@ -421,6 +492,8 @@ namespace HereInk
             {
                 if (!save.IsEnabled) return;
                 var value = new InkOptions { SwapButtons = swap.IsChecked == true };
+                value.LaunchMode = Array.FindIndex(launch, button => button.IsChecked == true);
+                if (value.LaunchMode < 0) { Status("请选择一种启动方式。"); return; }
                 if (!ReadTime(toggleOn, toggle, 300, 3000, out value.ToggleMs))
                 { Status("长按 Ctrl 的时间应为 0.3–3 秒，最多保留三位小数。"); toggle.Focus(); return; }
                 if (!ReadTime(fixOn, fix, 500, 10000, out value.FixMs))

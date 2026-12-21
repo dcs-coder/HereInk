@@ -188,27 +188,22 @@ namespace HereInk
             SamePen("placement");
             Check(!owner.SelectingShape && !Layer.Shaping && !Layer.Editing && Count==4 &&
                 Layer.Surface.Marks[3]==placed && Layer.Surface.Current==null,"left click places exactly one figure");
-            if(dual) {
-                if(!swap) {
-                    Open(true);
-                    Check(Button(0x207) && Button(0x208),"clear during preview");
-                    Pump(75);
-                    SamePen("middle clear");
-                    Check(Count==0 && !owner.SelectingShape && Layer==null,"clear resets shape input");
-                }
-                Check(Button(RightDown) && Button(RightUp),"ordinary dual right pair captured");
-                Pump(95);
-                if(swap) {
-                    SamePen("swapped right click");
-                    Check(Count==0,"custom right click clears after placement");
-                    Check(Button(0x207) && Button(0x208),"custom middle exit captured");
-                    Pump(95);
-                }
-                Check(Ready==null && Tip==null && tip.Handle==IntPtr.Zero,"dual exit restored after placement");
-            } else {
-                Check(!Button(RightDown) && !Button(RightUp),"ordinary right click passes through after placement");
-                SamePen("ordinary right click");
+            if(!swap) {
+                Open(true);
+                Check(Button(0x207) && Button(0x208),"clear during preview");
+                Pump(75);
+                SamePen("middle clear");
+                Check(Count==0 && !owner.SelectingShape && Layer==null,"clear resets shape input");
             }
+            Check(Button(RightDown) && Button(RightUp),"drawing right pair captured");
+            Pump(95);
+            if(swap) {
+                SamePen("swapped right click");
+                Check(Count==0,"custom right click clears after placement");
+                Check(Button(0x207) && Button(0x208),"custom middle exit captured");
+                Pump(95);
+            }
+            Check(Ready==null && Tip==null && (tip==null || tip.Handle==IntPtr.Zero),"configured exit restored after placement");
             Console.WriteLine("OK dual={0}, swap={1}",dual,swap);
         }
         [STAThread] public static int Main()
