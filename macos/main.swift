@@ -421,10 +421,15 @@ func verifyMacHost() -> Bool {
            (registration["toggleSeconds"] as? Double) == 0.6
 }
 
-private let app = NSApplication.shared
-app.setActivationPolicy(.accessory)
-UserDefaults.standard.register(defaults: registration)
-if CommandLine.arguments.contains("--self-test") { exit(runMacSelfTests()) }
-private let host = HereInkHost()
-app.delegate = host
-app.run()
+@main
+struct HereInkLauncher {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        UserDefaults.standard.register(defaults: registration)
+        if CommandLine.arguments.contains("--self-test") { exit(runMacSelfTests()) }
+        let host = HereInkHost()
+        app.delegate = host
+        withExtendedLifetime(host) { app.run() }
+    }
+}

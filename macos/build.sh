@@ -11,7 +11,7 @@ plutil -lint Info.plist
 cp Info.plist "$app/Contents/"
 cp ../LICENSE 使用说明.txt "$app/Contents/Resources/"
 for cpu in arm64 x86_64; do
-  xcrun --sdk macosx swiftc -swift-version 5 -target "$cpu-apple-macos13.0" -module-name HereInk \
+  xcrun --sdk macosx swiftc -parse-as-library -swift-version 5 -target "$cpu-apple-macos13.0" -module-name HereInk \
      -O -whole-module-optimization *.swift -o "$tmp/HereInk-$cpu"
 done
 binary="$app/Contents/MacOS/HereInk"
