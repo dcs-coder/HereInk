@@ -1,0 +1,72 @@
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ CornerRadius="20" BorderThickness="1" BorderBrush="#495568" Background="#182234" TextElement.FontFamily="Microsoft YaHei UI" TextElement.Foreground="#F5F8FC"
+ TextOptions.TextFormattingMode="Display" Padding="21,18,21,19" Margin="15" Width="355">
+ <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity=".22"/></Border.Effect>
+ <Border.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#F1F5FA"/><Setter Property="Background" Value="#2B3B50"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Height" Value="36"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,0"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="Body" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Opacity" Value=".84"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Opacity" Value=".63"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+ </Border.Resources>
+ <StackPanel>
+  <Grid>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+    <Grid Width="32" Height="32" Margin="0,0,9,0">
+     <Ellipse Stroke="#FF4057" StrokeThickness="3.3" Width="29" Height="22" RenderTransformOrigin=".5,.5"><Ellipse.RenderTransform><RotateTransform Angle="-17"/></Ellipse.RenderTransform></Ellipse>
+     <Ellipse Width="6" Height="6" Fill="White"/>
+    </Grid>
+    <TextBlock Text="圈这里" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock Text="  ·  屏幕画笔" FontSize="12" Foreground="#B4C4D7" VerticalAlignment="Center" Margin="1,3,0,0"/>
+   </StackPanel>
+   <Button x:Name="Close" Height="27" Width="27" Padding="0" Background="Transparent" HorizontalAlignment="Right" ToolTip="收起到托盘">
+    <Path Data="M0,0 L11,11 M11,0 L0,11" Stroke="#DCE3EC" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   </Button>
+  </Grid>
+  <Border Background="#26364A" CornerRadius="12" Padding="14,11" Margin="0,16,0,12">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel>
+     <TextBlock Text="实时画笔" Foreground="#B6C6D9" FontSize="12"/>
+     <TextBlock x:Name="DrawKey" Text="Ctrl + Alt + Q" FontSize="16" Margin="0,3,0,0" FontFamily="Segoe UI, Microsoft YaHei UI" FontWeight="SemiBold" Foreground="#91EBD5"/>
+    </StackPanel>
+    <Border Grid.Column="1" Background="#475568" Margin="0,2"/>
+    <StackPanel Grid.Column="2" Margin="15,0,0,0">
+     <TextBlock Text="清除标记" Foreground="#B6C6D9" FontSize="12"/>
+     <TextBlock x:Name="ClearKey" Text="Ctrl + Alt + J" FontSize="16" Margin="0,3,0,0" FontFamily="Segoe UI, Microsoft YaHei UI" FontWeight="SemiBold"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Border Background="#28464F" CornerRadius="10" Padding="12,9" Margin="0,0,0,9">
+   <DockPanel>
+    <TextBlock Text="双光标 · 实验" FontSize="13" Foreground="#9EF5DC" FontWeight="SemiBold"/>
+    <TextBlock x:Name="DualKey" Text="Ctrl + Alt + D" TextAlignment="Right" FontSize="13" FontWeight="SemiBold"/>
+   </DockPanel>
+  </Border>
+  <DockPanel Margin="8,0,10,5">
+   <TextBlock Text="固定上一笔" Foreground="#FFCA52" FontSize="13"/>
+   <TextBlock x:Name="PinKey" TextAlignment="Right" FontSize="13" FontWeight="SemiBold"/>
+  </DockPanel>
+  <DockPanel Margin="8,0,10,10">
+   <TextBlock Text="打开图形圆盘" Foreground="#D9E3EF" FontSize="13"/>
+   <TextBlock x:Name="ShapeKey" TextAlignment="Right" FontSize="13" FontWeight="SemiBold"/>
+  </DockPanel>
+  <TextBlock x:Name="Gestures" FontSize="13" Foreground="#D9E3EF" TextWrapping="Wrap" LineHeight="22"/>
+  <Grid Margin="0,16,0,0">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="9"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Button x:Name="Practice" Content="打开练习页"/>
+   <Button Grid.Column="2" x:Name="Begin" Content="开始标注" FontWeight="SemiBold" Background="#90EAD5" Foreground="#102D30"/>
+  </Grid>
+  <TextBlock x:Name="Note" Foreground="#A4B4C9" FontSize="11.5" HorizontalAlignment="Center" Margin="0,11,0,0" Text="点悬浮条「设置」或右键托盘红圈，更改按键和手势。"/>
+ </StackPanel>
+</Border>

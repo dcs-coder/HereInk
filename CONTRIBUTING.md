@@ -1,0 +1,45 @@
+# 开发与贡献说明
+
+## 项目结构
+
+| 目录或文件 | 用途 |
+| --- | --- |
+| [src](src/) | 画笔应用、WPF 界面资源和 Windows 应用清单 |
+| [tests](tests/) | 每个 `*Test.cs` 文件都是一个独立的测试程序 |
+| [tools/MakeIcon.cs](tools/MakeIcon.cs) | 用 System.Drawing 生成多尺寸图标 |
+| [docs](docs/) | 中文使用说明和可离线打开的 HTML 练习页 |
+| [build.ps1](build.ps1) | 编译应用、嵌入资源、生成图标及运行测试 |
+| [LICENSE](LICENSE) | MIT 许可全文，构建时随应用一并复制 |
+
+应用入口和模式切换在 [App.cs](src/App.cs)。[DailyMode.cs](src/DailyMode.cs) 识别日常画笔手势，[ReadyPen.cs](src/ReadyPen.cs) 和 [DualPointer.cs](src/DualPointer.cs) 分别处理鼠标事件与虚拟笔尖。[ShapeGesture.cs](src/ShapeGesture.cs)、[TextInput.cs](src/TextInput.cs) 和 [Pinning.cs](src/Pinning.cs) 负责图形、文字和固定标注。
+
+## 本地构建
+
+使用 Windows x64、.NET Framework 4.8 和 PowerShell。构建脚本以 C# 5 语法编译，XAML 以具名资源嵌入应用。新增源码时，请同步更新构建脚本中的源文件或资源列表。
+
+```powershell
+.\build.ps1 -OutputFolder .\bin\local
+.\build.ps1 -SmokeTests
+```
+
+`-OutputFolder` 选择应用、文档和许可证的输出目录，默认使用仓库下的 `bin\`。中间文件保存在 `obj\`，测试程序和测试生成的渲染图位于 `obj\tests\`。如果要重新构建正在运行的程序，先从托盘菜单退出该副本，或选择其他输出目录。
+
+## 验证改动
+
+快速检查可运行 `.\build.ps1 -SmokeTests`。它会编译所有测试，再执行以下 10 组。
+
+| 覆盖范围 | 测试程序 |
+| --- | --- |
+| 笔迹、文字和图形渲染 | InkTest、LabelTest、FigureTest |
+| 圆盘布局、滑选与放置 | RadialTest、SweepTest |
+| 配置读写与按键校验 | OptionsTest |
+| 双光标事件处理 | DualPointerTest |
+| 合成音量、进程归属与会话判定 | ReplyGateTest、VoicePathTest、CaptureTest |
+
+要检查桌面交互，可在空闲的 Windows 桌面运行 `.\build.ps1 -Tests`。完整测试会创建置顶窗口，可能改变焦点，临时注册快捷键或鼠标钩子，读取音频会话并检查测试窗口的局部画面。部分检查依赖系统缩放、音频设备和窗口是否被遮挡。
+
+新增测试时，沿用 `HereInk` 命名空间和独立的 `Main` 入口，并将测试名称加入构建脚本的 `$all`。只有无需可见窗口、真实输入注册和音频设备的测试才适合加入 `$smoke`。
+
+## 反馈问题
+
+请说明 Windows 版本、显示缩放比例、使用的画笔模式、复现步骤和预期效果。可以用 [练习页](docs/练习一下.html) 复现问题，避免截图带入工作文档、通话内容或通知。贴出日志前，请移除用户名、本机路径、进程号、个人按键配置和任何敏感内容。
