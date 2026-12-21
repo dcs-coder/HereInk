@@ -16,7 +16,8 @@ for cpu in arm64 x86_64; do
 done
 binary="$app/Contents/MacOS/HereInk"
 lipo -create "$tmp/HereInk-arm64" "$tmp/HereInk-x86_64" -output "$binary"
-lipo -verify_arch arm64 x86_64 "$binary"
+lipo "$binary" -verify_arch arm64 x86_64
+lipo -archs "$binary"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 if [[ "${1:-}" == "--test" ]]; then
